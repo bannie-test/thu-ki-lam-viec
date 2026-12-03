@@ -402,7 +402,7 @@ void main() {
       expect(body, 'Bà ơi, đến giờ rồi ạ · Hôm nay lúc 07:00 · Sức khỏe');
       final (_, plain) = PhoneReminders.reminderText(
         Occurrence(t..remindBefore = 15, day),
-        at,
+        at.subtract(const Duration(minutes: 15)),
         const Address(),
         'Sức khỏe',
       );

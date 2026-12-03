@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/store.dart';
 import 'services/ai_service.dart';
 import 'services/notifications.dart';
+import 'services/sounds.dart';
 import 'services/speech.dart';
 import 'theme/app_theme.dart';
 import 'ui/home_shell.dart';
@@ -13,12 +14,14 @@ class Services extends InheritedWidget {
   final Reminders reminders;
   final AiService ai;
   final Voice voice;
+  final SoundPreview sounds;
   const Services({
     super.key,
     required this.store,
     required this.reminders,
     required this.ai,
     required this.voice,
+    required this.sounds,
     required super.child,
   });
 
@@ -34,13 +37,15 @@ class SoViecApp extends StatelessWidget {
   final Reminders reminders;
   final AiService ai;
   final Voice voice;
+  final SoundPreview sounds;
   const SoViecApp({
     super.key,
     required this.store,
     required this.reminders,
     required this.ai,
     required this.voice,
-  });
+    SoundPreview? sounds,
+  }) : sounds = sounds ?? const _Silent();
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +54,7 @@ class SoViecApp extends StatelessWidget {
       reminders: reminders,
       ai: ai,
       voice: voice,
+      sounds: sounds,
       // Rebuilds the whole theme whenever a setting changes.
       child: ListenableBuilder(
         listenable: store,
@@ -85,4 +91,12 @@ class SoViecApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Silent implements SoundPreview {
+  const _Silent();
+  @override
+  Future<void> play(AlarmSound sound) async {}
+  @override
+  Future<void> stop() async {}
 }

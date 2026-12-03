@@ -20,12 +20,38 @@ enum Repeat {
 }
 
 /// Reminder offsets, in minutes before the task time. -1 means no reminder.
+/// Any other non-negative number of minutes is a custom reminder.
 const reminderOptions = <int, String>{
   -1: 'Không nhắc',
   0: 'Đúng giờ',
   15: 'Trước 15 phút',
   60: 'Trước 1 giờ',
   1440: 'Trước 1 ngày',
+};
+
+/// "Trước 2 giờ 30 phút", "Trước 3 ngày", "Đúng giờ".
+String remindLabel(int minutes) {
+  final preset = reminderOptions[minutes];
+  if (preset != null) return preset;
+  if (minutes < 0) return 'Không nhắc';
+  final d = minutes ~/ 1440, h = minutes % 1440 ~/ 60, m = minutes % 60;
+  final parts = [
+    if (d > 0) '$d ngày',
+    if (h > 0) '$h giờ',
+    if (m > 0) '$m phút',
+  ];
+  return 'Trước ${parts.join(' ')}';
+}
+
+/// Unit word for "cứ mỗi N …".
+String repeatUnit(Repeat r) => switch (r) {
+  Repeat.none => '',
+  Repeat.daily => 'ngày',
+  Repeat.weekly => 'tuần',
+  Repeat.monthly => 'tháng',
+  Repeat.yearly => 'năm',
+  Repeat.lunarMonthly => 'tháng âm lịch',
+  Repeat.lunarYearly => 'năm âm lịch',
 };
 
 class Task {
@@ -40,6 +66,13 @@ class Task {
   /// Minutes after midnight, or null for an all-day task.
   int? time;
   Repeat repeat;
+
+  /// Repeat every [interval] units of [repeat] (1 = every day/week/…).
+  int interval;
+
+  /// For weekly repeats: the weekdays (1 = Monday … 7 = Sunday).
+  /// Empty means the weekday of [date].
+  Set<int> weekdays;
   int remindBefore;
   bool important;
 
@@ -58,18 +91,49 @@ class Task {
     this.categoryId = 'khac',
     this.time,
     this.repeat = Repeat.none,
+    int interval = 1,
+    Set<int>? weekdays,
     this.remindBefore = 0,
     this.important = false,
     this.lunarPicked = false,
     Set<String>? done,
     DateTime? createdAt,
   }) : date = dateOnly(date),
+       interval = interval < 1 ? 1 : interval,
+       weekdays = {...?weekdays?.where((w) => w >= 1 && w <= 7)},
        done = done ?? <String>{},
        createdAt = createdAt ?? DateTime.now();
 
   Task copy() => Task.fromJson(toJson());
 
   bool get isRepeating => repeat != Repeat.none;
+
+  /// True for the plain presets (every day, every week on the start day, …).
+  bool get isSimpleRepeat =>
+      interval == 1 &&
+      (repeat != Repeat.weekly ||
+          weekdays.isEmpty ||
+          (weekdays.length == 1 && weekdays.first == date.weekday));
+
+  /// Weekdays a weekly task falls on.
+  Set<int> get activeWeekdays => weekdays.isEmpty ? {date.weekday} : weekdays;
+
+  /// Human text: "Mỗi ngày", "Cứ 2 ngày một lần", "Thứ 2, 4, 6 hằng tuần".
+  String get repeatText {
+    if (repeat == Repeat.none) return repeat.label;
+    final w = activeWeekdays;
+    if (repeat == Repeat.weekly &&
+        !(w.length == 1 && w.first == date.weekday)) {
+      final days = (activeWeekdays.toList()..sort())
+          .map((w) => w == 7 ? 'Chủ nhật' : 'thứ ${w + 1}')
+          .join(', ');
+      final every = interval == 1 ? 'hằng tuần' : 'cứ $interval tuần một lần';
+      final text = '$days $every';
+      return '${text[0].toUpperCase()}${text.substring(1)}';
+    }
+    if (interval == 1) return repeat.label;
+    return 'Cứ $interval ${repeatUnit(repeat)} một lần';
+  }
 
   /// Whether the task falls on solar day [day].
   bool occursOn(DateTime day) {
@@ -79,14 +143,20 @@ class Task {
       case Repeat.none:
         return d == date;
       case Repeat.daily:
-        return true;
+        return _daysBetween(date, d) % interval == 0;
       case Repeat.weekly:
-        return d.weekday == date.weekday;
+        if (!activeWeekdays.contains(d.weekday)) return false;
+        final weeks =
+            _daysBetween(_monday(date), _monday(d)) ~/ 7; // whole weeks apart
+        return weeks % interval == 0;
       case Repeat.monthly:
+        final months = (d.year - date.year) * 12 + d.month - date.month;
+        if (months % interval != 0) return false;
         final last = DateTime(d.year, d.month + 1, 0).day;
         return d.day == (date.day > last ? last : date.day);
       case Repeat.yearly:
         if (d.month != date.month) return false;
+        if ((d.year - date.year) % interval != 0) return false;
         final last = DateTime(d.year, d.month + 1, 0).day;
         return d.day == (date.day > last ? last : date.day);
       case Repeat.lunarMonthly:
@@ -96,6 +166,13 @@ class Task {
         if (repeat == Repeat.lunarYearly) {
           // Anniversaries (giỗ) are observed in the regular month, not the leap one.
           if (l.leap || l.month != start.month) return false;
+          if ((l.year - start.year) % interval != 0) return false;
+        } else if (interval > 1) {
+          // Count lunar months (leap months included) by elapsed new moons.
+          final a = date.subtract(Duration(days: start.day - 1));
+          final b = d.subtract(Duration(days: l.day - 1));
+          final months = (_daysBetween(a, b) / 29.530589).round();
+          if (months % interval != 0) return false;
         }
         if (l.day == start.day) return true;
         // Day 30 in a 29-day month moves to the last day of that month.
@@ -105,6 +182,15 @@ class Task {
         return false;
     }
   }
+
+  static int _daysBetween(DateTime a, DateTime b) => DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
+  static DateTime _monday(DateTime d) =>
+      DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
   bool isDoneOn(DateTime day) => done.contains(dayKey(day));
 
@@ -135,6 +221,8 @@ class Task {
     'date': dayKey(date),
     'time': time,
     'repeat': repeat.name,
+    'interval': interval,
+    'weekdays': weekdays.toList()..sort(),
     'remindBefore': remindBefore,
     'important': important,
     'lunarPicked': lunarPicked,
@@ -150,6 +238,8 @@ class Task {
     date: parseDayKey(j['date'] as String? ?? '') ?? DateTime.now(),
     time: j['time'] as int?,
     repeat: Repeat.parse(j['repeat'] as String?),
+    interval: (j['interval'] as int?) ?? 1,
+    weekdays: {...((j['weekdays'] as List?) ?? const []).cast<int>()},
     remindBefore: j['remindBefore'] as int? ?? 0,
     important: j['important'] as bool? ?? false,
     lunarPicked: j['lunarPicked'] as bool? ?? false,

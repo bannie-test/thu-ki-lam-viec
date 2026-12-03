@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../core/format.dart';
 import 'address_form.dart';
+import 'alarm_page.dart';
 import 'calendar_page.dart';
 import 'categories_page.dart';
 import 'settings_page.dart';
@@ -17,17 +18,65 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int tab = 0;
   final selectedDay = ValueNotifier<DateTime>(dateOnly(DateTime.now()));
+  Listenable? _events;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _welcome());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final r = Services.of(context).reminders;
+      _events = r.events..addListener(_onAlarm);
+      await _welcome();
+      _onAlarm(); // the app may have been opened by a reminder
+    });
+  }
+
+  /// A reminder was tapped, rang on the lock screen, or one of its buttons
+  /// ("Đã xong", "Nhắc lại sau") was pressed.
+  Future<void> _onAlarm() async {
+    if (!mounted) return;
+    final s = Services.of(context);
+    final e = s.reminders.events.value;
+    if (e == null) return;
+    s.reminders.events.value = null;
+    final t = s.store.taskById(e.taskId);
+    if (t == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    switch (e.action) {
+      case 'done':
+        await s.store.setDone(t, e.day, true);
+        messenger.showSnackBar(
+          SnackBar(content: Text('Đã đánh dấu xong "${t.title}"')),
+        );
+      case 'snooze':
+        final at = DateTime.now().add(
+          Duration(minutes: s.store.settings.snoozeMinutes),
+        );
+        await s.store.snooze(t, e.day, at);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Sẽ nhắc lại lúc ${clock(at.hour * 60 + at.minute)}'),
+          ),
+        );
+      default:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => AlarmPage(
+              task: t,
+              day: e.day,
+              notificationId: e.notificationId,
+            ),
+          ),
+        );
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _events?.removeListener(_onAlarm);
     selectedDay.dispose();
     super.dispose();
   }

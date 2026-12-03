@@ -83,3 +83,14 @@ for folder in ('mipmap-hdpi','mipmap-mdpi','mipmap-xhdpi','mipmap-xxhdpi','mipma
 icons=Path('android/app/src/main/res/mipmap-anydpi')
 icons.mkdir(parents=True,exist_ok=True)
 (icons/'ic_launcher.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"><path android:fillColor="#623B67" android:pathData="M0,0h48v48h-48z"/><path android:fillColor="#FFF1D6" android:pathData="M24,7a17,17 0,1 0,0 34a17,17 0,1 0,0 -34"/><path android:strokeColor="#623B67" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M24,14v11l8,5"/></vector>''')
+
+# Alarm sounds: the notification plays them from res/raw (same files as the
+# Flutter assets used for the preview in Settings).
+import shutil
+raw=Path('android/app/src/main/res/raw')
+raw.mkdir(parents=True,exist_ok=True)
+for wav in sorted(Path('sounds').glob('*.wav')):
+    shutil.copy(wav, raw/wav.name)
+(raw/'keep.xml').write_text('''<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/chuong_gio,@raw/dan_tranh,@raw/chuong_ngan"/>
+''')

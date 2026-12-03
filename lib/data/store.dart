@@ -17,6 +17,9 @@ class AppStore extends ChangeNotifier {
   AppSettings settings = AppSettings();
   bool onboarded = false;
 
+  /// Snoozed reminders: "taskId|YYYY-MM-DD" → when to ring again.
+  Map<String, DateTime> snoozes = {};
+
   /// Called after every saved change (used to refresh reminders).
   Future<void> Function()? onSaved;
 
@@ -38,6 +41,10 @@ class AppStore extends ChangeNotifier {
         Map<String, dynamic>.from(j['settings'] as Map? ?? const {}),
       );
       onboarded = j['onboarded'] as bool? ?? false;
+      snoozes = {
+        for (final e in ((j['snoozes'] as Map?) ?? const {}).entries)
+          if (DateTime.tryParse('${e.value}') case final at?) '${e.key}': at,
+      };
     } catch (e) {
       debugPrint('Không đọc được dữ liệu cũ: $e');
     }
@@ -54,6 +61,9 @@ class AppStore extends ChangeNotifier {
         'categories': [for (final c in categories) c.toJson()],
         'settings': settings.toJson(),
         'onboarded': onboarded,
+        'snoozes': {
+          for (final e in snoozes.entries) e.key: e.value.toIso8601String(),
+        },
       }),
     );
     notifyListeners();
@@ -113,6 +123,22 @@ class AppStore extends ChangeNotifier {
   Future<void> setDone(Task t, DateTime day, bool value) async {
     final k = dayKey(day);
     value ? t.done.add(k) : t.done.remove(k);
+    if (value) snoozes.remove('${t.id}|$k');
+    await save();
+  }
+
+  Task? taskById(String id) {
+    for (final t in tasks) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Ring again for the occurrence of [t] on [day] at [at].
+  Future<void> snooze(Task t, DateTime day, DateTime at) async {
+    final now = DateTime.now();
+    snoozes.removeWhere((_, v) => v.isBefore(now));
+    snoozes['${t.id}|${dayKey(day)}'] = at;
     await save();
   }
 
@@ -146,11 +172,19 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Occurrences from tomorrow for [days] days.
-  List<Occurrence> upcoming(DateTime today, {int days = 7}) {
+  ///
+  /// With [once], a repeating task is listed only the first time it comes up,
+  /// and not at all when it is already on today's list: "uống thuốc mỗi ngày"
+  /// should not fill every upcoming day.
+  List<Occurrence> upcoming(DateTime today, {int days = 7, bool once = false}) {
+    final seen = once ? {for (final o in on(today)) o.task.id} : <String>{};
     final result = <Occurrence>[];
     for (var i = 1; i <= days; i++) {
       final d = DateTime(today.year, today.month, today.day + i);
-      result.addAll(on(d));
+      for (final o in on(d)) {
+        if (once && !seen.add(o.task.id)) continue;
+        result.add(o);
+      }
     }
     return result;
   }

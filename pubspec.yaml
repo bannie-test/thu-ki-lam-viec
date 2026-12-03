@@ -16,9 +16,12 @@ dependencies:
   speech_to_text: ^7.3.0
   http: ^1.5.0
   vnlunar: ^1.2.0
+  audioplayers: ^6.7.1
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
 flutter:
   uses-material-design: true
+  assets:
+    - sounds/

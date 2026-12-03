@@ -387,7 +387,10 @@ class _DraftCard extends StatelessWidget {
                         [
                           'Âm ${lunar.day}/${lunar.month}',
                           cat.name,
-                          if (task.isRepeating) repeatShort(task.repeat),
+                          if (task.isRepeating)
+                            (task.isSimpleRepeat
+                                ? repeatShort(task.repeat)
+                                : task.repeatText),
                         ].join(' · '),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

@@ -5,12 +5,14 @@
 ## Tính năng
 
 - **Xưng hô tùy chỉnh**: lần đầu mở, ứng dụng hỏi nên gọi người dùng là gì (ví dụ Bà, Cô Lan, Anh Tuấn; để trống thì gọi "bạn") và tự xưng là gì (con, cháu, em hoặc mình). Có thể đổi trong Cài đặt → Xưng hô. Dùng trong lời chào, tiêu đề màn hình, thông báo ("Bà ơi, đến giờ rồi ạ") và lời của trợ lý AI.
-- **Hôm nay**: lời chào theo cách xưng hô, ngày dương và âm (năm can chi), báo Rằm, mùng Một và ngày lễ, thanh tiến độ, việc quá hạn, việc hôm nay và 7 ngày tới. Chạm vòng tròn lớn để đánh dấu xong (có Hoàn tác).
-- **Lịch âm dương**: xem theo tháng dương (ngày âm nhỏ bên dưới) hoặc theo tháng âm (kể cả tháng nhuận). Rằm và mùng Một được tô màu, ngày lễ Việt Nam được đánh dấu, chấm màu cho biết ngày đó có việc thuộc nhóm nào.
+- **Hôm nay**: lời chào theo cách xưng hô, **tờ lịch** giống lịch bloc treo tường (số ngày lớn, thứ, ngày âm, can chi, hoàng đạo) trên nền tranh vẽ thay đổi theo ngày (núi, sen, tre, biển, hoa mai, ruộng bậc thang; trăng vào ngày Rằm và mùng Một). Sau đó là việc quá hạn, việc hôm nay và 7 ngày tới; việc lặp lại chỉ ghi một lần ở mục Sắp tới. Chạm vòng tròn lớn để đánh dấu xong (có Hoàn tác).
+- **Lịch âm dương**: tháng dương có ngày âm nhỏ bên dưới; tháng âm chỉ hiện âm lịch (kể cả tháng nhuận, tháng đủ/thiếu). Rằm và mùng Một tô đỏ, chấm màu cho biết ngày đó có việc thuộc nhóm nào.
+- **Xem ngày tốt xấu**: can chi ngày, tháng, năm; tiết khí; ngày hoàng đạo hay hắc đạo; 12 trực với việc nên làm và nên kiêng; giờ hoàng đạo; tuổi xung; và ngày đó hợp hay xung với tuổi của mình (nhập năm sinh). Mang tính tham khảo.
 - **Nhóm việc bằng biểu tượng**: 7 nhóm có sẵn (Sức khỏe, Gia đình, Đi chợ & nhà cửa, Giỗ lễ & chùa, Hẹn & gặp gỡ, Tiền nong, Việc khác). Có thể tạo hoặc sửa nhóm: chọn 1 trong 48 biểu tượng (chia theo 6 nhóm chủ đề) và 10 màu.
 - **Trợ lý AI tạo việc**: nói (giọng tiếng Việt) hoặc gõ tự nhiên, nhiều việc một lúc, ví dụ *"Giỗ ông nội 12/3 âm lịch"*, *"Mai 7 giờ sáng uống thuốc"*. Trợ lý dùng Claude (`claude-opus-5-5`, structured output). Người dùng xem lại, sửa hoặc bỏ chọn từng việc rồi mới lưu. Không có mã khóa hoặc không có mạng thì dùng bộ hiểu tiếng Việt đơn giản, chạy ngay trên máy.
-- **Lặp lại**: mỗi ngày, tuần, tháng hoặc năm (dương lịch); mỗi tháng âm (Rằm, mùng Một) hoặc mỗi năm âm (ngày giỗ, không tính vào tháng nhuận). Ngày 30 âm rơi vào tháng thiếu thì chuyển sang ngày 29.
-- **Nhắc trên điện thoại**: đúng giờ, trước 15 phút, trước 1 giờ hoặc trước 1 ngày. Lên lịch sẵn tối đa 60 lời nhắc gần nhất trong 45 ngày tới, làm mới mỗi lần mở app hoặc sửa việc.
+- **Lặp lại**: mỗi ngày, tuần, tháng hoặc năm (dương lịch); mỗi tháng âm (Rằm, mùng Một) hoặc mỗi năm âm (ngày giỗ, không tính vào tháng nhuận). **Tùy chỉnh**: cứ N ngày/tuần/tháng/năm/tháng âm/năm âm, chọn các thứ trong tuần (ví dụ thứ 2, 4, 6). Ngày 30 âm rơi vào tháng thiếu thì chuyển sang ngày 29.
+- **Chọn giờ** bằng hai bánh xe giờ/phút gọn trong một tấm kéo lên, có nút giờ nhanh; luôn vừa màn hình kể cả chữ cỡ lớn nhất.
+- **Nhắc như báo thức**: đúng giờ, trước 15 phút, 1 giờ, 1 ngày hoặc **tùy chỉnh** (N phút/giờ/ngày). Chuông kêu lặp lại đến khi tắt, hiện cả khi khóa màn hình, mở màn hình báo thức với ba nút lớn: Đã làm xong, Nhắc lại sau (5/10/15/30 phút), Tắt chuông. Ba tiếng chuông nhẹ nhàng nhưng dễ nghe (Chuông gió, Đàn tranh, Chuông ngân), nghe thử và thử chuông thật trong Cài đặt. Có thể tắt kiểu báo thức để chỉ báo một lần. Lên lịch sẵn tối đa 60 lời nhắc gần nhất trong 45 ngày tới.
 - **Giao diện thay đổi theo cài đặt**: 6 bảng màu (Hoa sen, Trà xanh, Biển xanh, Nắng mai, Cà phê sữa, Hoa cà) hoặc tự chọn màu; chế độ sáng, tối hoặc theo máy; 4 cỡ chữ; chữ đậm; tương phản cao; bo góc hoặc góc vuông; nút to rộng rãi. Mọi thay đổi áp dụng ngay, có ô xem trước.
 
 ## Riêng tư
@@ -23,15 +25,18 @@
 
 ```
 lib/
-  core/       lunar.dart (âm lịch, can chi, ngày lễ), address.dart (xưng hô), format.dart
+  core/       lunar.dart (âm lịch, ngày lễ), almanac.dart (xem ngày, can chi, giờ hoàng đạo),
+              address.dart (xưng hô), format.dart
   models/     task.dart (lặp lại dương/âm), category.dart (nhóm biểu tượng), settings.dart
   data/       store.dart (lưu trữ, truy vấn hôm nay/quá hạn/sắp tới)
   services/   ai_service.dart (Claude), local_parser.dart (không cần AI),
-              notifications.dart, speech.dart
+              notifications.dart (báo thức), sounds.dart, speech.dart
   theme/      app_theme.dart (dựng ThemeData từ cài đặt)
   ui/         home_shell, today_page, calendar_page, categories_page,
-              task_editor, ai_sheet, settings_page, address_form, widgets
-test/         logic_test (âm lịch, lặp lại, bộ hiểu câu), services_test (AI, kho, nhắc, giao diện),
+              task_editor, pickers (giờ, lặp, nhắc), ai_sheet, settings_page,
+              alarm_page, almanac_card, paper_calendar (tờ lịch), address_form, widgets
+sounds/       3 tiếng chuông (WAV), tạo bằng tool/make_sounds.py
+test/         features_test (lặp tùy chỉnh, xem ngày, báo thức), logic_test (âm lịch, lặp lại, bộ hiểu câu), services_test (AI, kho, nhắc, giao diện),
               widget_test (luồng sử dụng chính)
 ```
 
@@ -46,7 +51,7 @@ flutter test
 flutter run
 ```
 
-`scripts/prepare.sh` tạo host Android, cấu hình package, quyền, tên app và font Be Vietnam Pro. Thư mục `android/` không được commit.
+`scripts/prepare.sh` tạo host Android, cấu hình package, quyền, tên app, chép tiếng chuông vào `res/raw` và tải font Be Vietnam Pro. Thư mục `android/` không được commit.
 
 ## Build tự động
 

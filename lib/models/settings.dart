@@ -1,4 +1,5 @@
 import '../core/address.dart';
+import '../services/sounds.dart';
 
 /// All user-adjustable preferences. The whole UI theme is derived from these
 /// values, so changing a setting re-themes the app instantly.
@@ -31,6 +32,20 @@ class AppSettings {
   bool notifications;
   int defaultRemind;
 
+  /// Id of the alarm sound (see `alarmSounds`).
+  String alarmSound;
+
+  /// Ring like an alarm clock: keep ringing until dismissed and show on the
+  /// lock screen. Off = a normal notification with the same sound once.
+  bool alarmStyle;
+
+  /// Minutes for "Nhắc lại sau".
+  int snoozeMinutes;
+
+  // ---- Xem ngày ----
+  /// Solar birth year for the daily horoscope, 0 when not set.
+  int birthYear;
+
   // ---- AI ----
   bool aiEnabled;
 
@@ -50,6 +65,10 @@ class AppSettings {
     this.weekStartsMonday = true,
     this.notifications = true,
     this.defaultRemind = 0,
+    this.alarmSound = 'chuong_gio',
+    this.alarmStyle = true,
+    this.snoozeMinutes = 10,
+    this.birthYear = 0,
     this.aiEnabled = true,
   });
 
@@ -69,6 +88,10 @@ class AppSettings {
     'weekStartsMonday': weekStartsMonday,
     'notifications': notifications,
     'defaultRemind': defaultRemind,
+    'alarmSound': alarmSound,
+    'alarmStyle': alarmStyle,
+    'snoozeMinutes': snoozeMinutes,
+    'birthYear': birthYear,
     'aiEnabled': aiEnabled,
   };
 
@@ -95,6 +118,13 @@ class AppSettings {
       weekStartsMonday: j['weekStartsMonday'] as bool? ?? d.weekStartsMonday,
       notifications: j['notifications'] as bool? ?? d.notifications,
       defaultRemind: j['defaultRemind'] as int? ?? d.defaultRemind,
+      alarmSound: alarmSoundById(j['alarmSound'] as String?).id,
+      alarmStyle: j['alarmStyle'] as bool? ?? d.alarmStyle,
+      snoozeMinutes: (j['snoozeMinutes'] as int? ?? d.snoozeMinutes).clamp(
+        1,
+        120,
+      ),
+      birthYear: j['birthYear'] as int? ?? d.birthYear,
       aiEnabled: j['aiEnabled'] as bool? ?? d.aiEnabled,
     );
   }

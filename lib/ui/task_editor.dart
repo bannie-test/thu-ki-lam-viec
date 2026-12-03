@@ -5,6 +5,7 @@ import '../core/lunar.dart';
 import '../models/task.dart';
 import '../services/local_parser.dart';
 import '../theme/app_theme.dart';
+import 'pickers.dart';
 
 /// Opens the editor and saves the result to the store.
 Future<void> openTaskEditor(
@@ -101,9 +102,9 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
     task
       ..title = text
       ..note = note.text.trim();
+    // "Trước 15 phút / 1 giờ" are hidden for all-day tasks.
     if (task.time == null &&
-        task.remindBefore > 0 &&
-        task.remindBefore < 1440) {
+        (task.remindBefore == 15 || task.remindBefore == 60)) {
       task.remindBefore = 0;
     }
     final nav = Navigator.of(context);
@@ -176,21 +177,24 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: (task.time ?? 480) ~/ 60,
-        minute: (task.time ?? 480) % 60,
-      ),
-      helpText: 'Chọn giờ',
-      cancelText: 'Thôi',
-      confirmText: 'Chọn',
-      builder: (c, child) => MediaQuery(
-        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+    final t = await pickTime(context, task.time);
+    if (t != null) setState(() => task.time = t);
+  }
+
+  Future<void> _customRepeat() async {
+    final r = await pickCustomRepeat(context, task);
+    if (r == null) return;
+    setState(
+      () => task
+        ..repeat = r.repeat
+        ..interval = r.interval
+        ..weekdays = r.weekdays,
     );
-    if (t != null) setState(() => task.time = t.hour * 60 + t.minute);
+  }
+
+  Future<void> _customRemind() async {
+    final m = await pickCustomRemind(context, task.remindBefore);
+    if (m != null) setState(() => task.remindBefore = m);
   }
 
   @override
@@ -422,10 +426,23 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
               for (final r in Repeat.values)
                 chip(
                   r.label,
-                  task.repeat == r,
-                  () => setState(() => task.repeat = r),
+                  task.repeat == r && task.isSimpleRepeat,
+                  () => setState(
+                    () => task
+                      ..repeat = r
+                      ..interval = 1
+                      ..weekdays = <int>{},
+                  ),
                   icon: r.isLunar ? Icons.nightlight_round : null,
                 ),
+              chip(
+                task.isRepeating && !task.isSimpleRepeat
+                    ? 'Tùy chỉnh: ${task.repeatText}'
+                    : 'Tùy chỉnh…',
+                task.isRepeating && !task.isSimpleRepeat,
+                _customRepeat,
+                icon: Icons.tune_rounded,
+              ),
             ],
           ),
           if (task.repeat.isLunar)
@@ -433,8 +450,8 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 task.repeat == Repeat.lunarMonthly
-                    ? 'Lặp vào ngày ${lunarDayName(lunar.day).toLowerCase()} mỗi tháng âm lịch.'
-                    : 'Lặp vào ngày ${lunar.day} tháng ${lunarMonthName(lunar.month)} âm lịch mỗi năm.',
+                    ? 'Lặp vào ngày ${lunarDayName(lunar.day).toLowerCase()} ${task.interval == 1 ? 'mỗi tháng' : 'cứ ${task.interval} tháng'} âm lịch.'
+                    : 'Lặp vào ngày ${lunar.day} tháng ${lunarMonthName(lunar.month)} âm lịch ${task.interval == 1 ? 'mỗi năm' : 'cứ ${task.interval} năm một lần'}.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: scheme.primary,
                 ),
@@ -458,9 +475,16 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
                     task.remindBefore == e.key,
                     () => setState(() => task.remindBefore = e.key),
                   ),
+              chip(
+                reminderOptions.containsKey(task.remindBefore)
+                    ? 'Tùy chỉnh…'
+                    : 'Tùy chỉnh: ${remindLabel(task.remindBefore).toLowerCase()}',
+                !reminderOptions.containsKey(task.remindBefore),
+                _customRemind,
+                icon: Icons.tune_rounded,
+              ),
             ],
           ),
-
           SizedBox(height: look.gap),
           Card(
             child: SwitchListTile(

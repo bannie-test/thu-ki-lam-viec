@@ -6,13 +6,20 @@ import 'package:nhac_viec/data/store.dart';
 import 'package:nhac_viec/models/task.dart';
 import 'package:nhac_viec/services/ai_service.dart';
 import 'package:nhac_viec/services/notifications.dart';
+import 'package:nhac_viec/services/sounds.dart';
 import 'package:nhac_viec/services/speech.dart';
+import 'package:nhac_viec/ui/alarm_page.dart';
 import 'package:nhac_viec/ui/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'services_test.dart' show MemoryVault;
 
-Future<AppStore> pumpApp(WidgetTester tester, {bool onboarded = true}) async {
+Future<AppStore> pumpApp(
+  WidgetTester tester, {
+  bool onboarded = true,
+  Reminders? reminders,
+  SoundPreview? sounds,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final store = AppStore(await SharedPreferences.getInstance());
   store.onboarded = onboarded;
@@ -22,7 +29,8 @@ Future<AppStore> pumpApp(WidgetTester tester, {bool onboarded = true}) async {
   await tester.pumpWidget(
     SoViecApp(
       store: store,
-      reminders: NoReminders(),
+      reminders: reminders ?? NoReminders(),
+      sounds: sounds,
       ai: AiService(
         vault: MemoryVault(),
         client: MockClient((_) async => throw StateError('offline')),
@@ -96,9 +104,7 @@ void main() {
 
   testWidgets('Nhờ trợ lý tạo việc rồi đánh dấu xong', (tester) async {
     final store = await pumpApp(tester);
-    expect(find.text('Nhờ trợ lý ghi việc'), findsOneWidget);
-    await tester.tap(find.text('Nhờ trợ lý ghi việc'));
-    await tester.pumpAndSettle();
+    await tapIn(tester, find.text('Nhờ trợ lý ghi việc'));
     await tester.enterText(
       find.byType(TextField),
       'Hôm nay 11 giờ tối uống thuốc huyết áp',
@@ -136,6 +142,11 @@ void main() {
       (t.title, t.categoryId, t.repeat),
       ('Đi ăn cỗ nhà bác Hai', 'hen-gap', Repeat.weekly),
     );
+    await tester.scrollUntilVisible(
+      find.text('Đi ăn cỗ nhà bác Hai'),
+      250,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
     expect(find.text('Đi ăn cỗ nhà bác Hai'), findsWidgets);
   });
 
@@ -146,7 +157,23 @@ void main() {
     expect(find.text('Dương lịch'), findsOneWidget);
     await tester.tap(find.text('Âm lịch'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Dương lịch:'), findsOneWidget);
+    // Lunar mode shows only the lunar calendar.
+    expect(find.textContaining('Dương lịch:'), findsNothing);
+    expect(
+      find.textContaining(RegExp(r'^Năm .+ · tháng (đủ|thiếu)')),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.textContaining('Giờ hoàng đạo'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const PageStorageKey('calendar-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Xem ngày tốt xấu'), findsOneWidget);
     await tester.tap(find.byTooltip('Tháng sau'));
     await tester.pumpAndSettle();
 
@@ -172,5 +199,141 @@ void main() {
       Theme.of(tester.element(find.text('Cài đặt'))).brightness,
       Brightness.dark,
     );
+  });
+
+  testWidgets('Chọn giờ bằng bánh xe, lặp lại và nhắc tùy chỉnh', (
+    tester,
+  ) async {
+    final store = await pumpApp(tester);
+    await tester.tap(find.text('Thêm việc'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Tập dưỡng sinh');
+
+    // Time: wheel sheet fits on screen and has quick picks.
+    await tapIn(tester, find.text('Giờ khác…'));
+    expect(find.text('Chọn giờ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('15:00'));
+    await tester.pumpAndSettle();
+    expect(find.text('15:00 chiều'), findsOneWidget);
+    await tester.tap(find.text('Chọn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giờ khác: 15:00'), findsOneWidget);
+
+    // Repeat: Mon/Wed/Fri every 2 weeks.
+    await tapIn(tester, find.text('Tùy chỉnh…').first);
+    await tester.tap(find.text('tuần'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Thêm'));
+    await tester.pumpAndSettle();
+    for (final d in ['T2', 'T4', 'T6']) {
+      await tester.tap(find.text(d));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Chọn'));
+    await tester.pumpAndSettle();
+
+    // Reminder: 2 hours before.
+    await tapIn(tester, find.text('Tùy chỉnh…').last);
+    await tester.tap(find.text('giờ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Thêm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trước 2 giờ'), findsOneWidget);
+    await tester.tap(find.text('Chọn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tùy chỉnh: trước 2 giờ'), findsOneWidget);
+
+    await tester.tap(find.text('Lưu việc'));
+    await tester.pumpAndSettle();
+    final t = store.tasks.single;
+    expect(
+      (t.time, t.repeat, t.interval, t.remindBefore),
+      (900, Repeat.weekly, 2, 120),
+    );
+    expect(t.weekdays, containsAll([1, 3, 5]));
+  });
+
+  testWidgets('Chọn tiếng chuông, nghe thử và thử báo thức', (tester) async {
+    final reminders = NoReminders();
+    final sounds = NoSoundPreview();
+    final store = await pumpApp(tester, reminders: reminders, sounds: sounds);
+    await tester.tap(find.byTooltip('Cài đặt'));
+    await tester.pumpAndSettle();
+    await tapIn(tester, find.text('Đàn tranh'));
+    expect(store.settings.alarmSound, 'dan_tranh');
+    expect(sounds.playing?.id, 'dan_tranh');
+    await tapIn(tester, find.byTooltip('Nghe thử Chuông ngân'));
+    expect(sounds.playing?.id, 'chuong_ngan');
+    expect(store.settings.alarmSound, 'dan_tranh');
+    await tapIn(tester, find.text('15 phút'));
+    expect(store.settings.snoozeMinutes, 15);
+    await tapIn(tester, find.text('Thử chuông trên điện thoại'));
+    expect(reminders.tests, 1);
+    await tapIn(tester, find.text('Kêu như báo thức'));
+    expect(store.settings.alarmStyle, isFalse);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(sounds.playing, isNull);
+  });
+
+  testWidgets('Bấm thông báo mở màn hình báo thức, nhắc lại sau', (
+    tester,
+  ) async {
+    final reminders = NoReminders();
+    final store = await pumpApp(tester, reminders: reminders);
+    final today = DateTime.now();
+    final t = Task(id: 'thuoc', title: 'Uống thuốc', date: today, time: 0);
+    await store.upsertTask(t);
+
+    reminders.events.value = AlarmEvent('thuoc', today, notificationId: 3);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmPage), findsOneWidget);
+    expect(find.text('Uống thuốc'), findsOneWidget);
+    await tester.tap(find.text('Nhắc lại sau 10 phút'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlarmPage), findsNothing);
+    expect(store.snoozes.keys.single, startsWith('thuoc|'));
+
+    // "Đã xong" pressed straight on the notification.
+    reminders.events.value = AlarmEvent('thuoc', today, action: 'done');
+    await tester.pumpAndSettle();
+    expect(store.tasks.single.isDoneOn(today), isTrue);
+    expect(store.snoozes, isEmpty);
+    expect(find.byType(AlarmPage), findsNothing);
+  });
+
+  testWidgets('Việc hằng ngày chỉ hiện một lần, tờ lịch có hình nền', (
+    tester,
+  ) async {
+    final store = await pumpApp(tester);
+    await store.upsertTask(
+      Task(
+        id: 'a',
+        title: 'Uống thuốc mỗi ngày',
+        date: DateTime.now(),
+        repeat: Repeat.daily,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomPaint), findsWidgets);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('scene-'),
+      ),
+      findsOneWidget,
+    );
+    final list = find.byType(Scrollable).hitTestable().first;
+    await tester.scrollUntilVisible(
+      find.text('Hôm nay'),
+      250,
+      scrollable: list,
+    );
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Sắp tới'), findsNothing);
+    expect(find.text('Uống thuốc mỗi ngày'), findsOneWidget);
   });
 }

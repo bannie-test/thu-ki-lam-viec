@@ -3,10 +3,12 @@ import '../app.dart';
 import '../core/format.dart';
 import '../core/lunar.dart';
 import '../theme/app_theme.dart';
+import 'almanac_card.dart';
 import 'task_editor.dart';
 import 'widgets.dart';
 
-/// Month calendar showing both the solar and the Vietnamese lunar date.
+/// Month calendar. Solar mode shows solar days with the lunar day small
+/// underneath; lunar mode shows only the lunar calendar.
 class CalendarPage extends StatefulWidget {
   final ValueNotifier<DateTime> selected;
   const CalendarPage({super.key, required this.selected});
@@ -62,7 +64,7 @@ class _CalendarPageState extends State<CalendarPage> {
   String _header(List<DateTime> days) {
     if (!lunarMode) return 'Tháng ${anchor.month}, ${anchor.year}';
     final l = LunarDate.fromSolar(days.first);
-    return 'Tháng ${lunarMonthName(l.month)}${l.leap ? ' nhuận' : ''} · ${canChiYear(l.year)}';
+    return 'Tháng ${lunarMonthName(l.month)}${l.leap ? ' nhuận' : ''}';
   }
 
   String _subHeader(List<DateTime> days) {
@@ -72,16 +74,17 @@ class _CalendarPageState extends State<CalendarPage> {
       final m = a.month == b.month
           ? 'tháng ${a.month}'
           : 'tháng ${a.month} – ${b.month}';
-      return 'Âm lịch: $m năm ${canChiYear(b.year)}';
+      return 'Âm lịch $m · ${canChiYear(b.year)}';
     }
-    final a = days.first, b = days.last;
-    return 'Dương lịch: ${a.day}/${a.month} – ${b.day}/${b.month}/${b.year}';
+    final l = LunarDate.fromSolar(days.first);
+    return 'Năm ${canChiYear(l.year)} · ${days.length == 30 ? 'tháng đủ' : 'tháng thiếu'}';
   }
 
   @override
   Widget build(BuildContext context) {
     final store = Services.of(context).store;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final look = Look.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([store, widget.selected]),
@@ -97,10 +100,14 @@ class _CalendarPageState extends State<CalendarPage> {
         final dayTasks = store.on(selected);
         final lunarSel = LunarDate.fromSolar(selected);
         final holidays = store.settings.showHolidays
-            ? holidaysOn(selected, lunar: lunarSel)
+            ? holidaysOn(
+                selected,
+                lunar: lunarSel,
+              ).where((h) => !lunarMode || h.lunar).toList()
             : const <Holiday>[];
 
         return ListView(
+          key: const PageStorageKey('calendar-list'),
           padding: EdgeInsets.fromLTRB(look.gap, 4, look.gap, 120),
           children: [
             SegmentedButton<bool>(
@@ -141,13 +148,15 @@ class _CalendarPageState extends State<CalendarPage> {
                       Text(
                         _header(days),
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         _subHeader(days),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -164,40 +173,44 @@ class _CalendarPageState extends State<CalendarPage> {
             const SizedBox(height: 8),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                 child: Column(
                   children: [
                     Row(
                       children: [
-                        for (final (i, l) in labels.indexed)
+                        for (final l in labels)
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.only(bottom: 6),
                               child: Text(
                                 l,
                                 textAlign: TextAlign.center,
-                                style: theme.textTheme.labelLarge?.copyWith(
+                                style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: l == 'CN'
-                                      ? theme.colorScheme.error
-                                      : (i == 5 && mondayFirst
-                                            ? theme.colorScheme.primary
-                                            : null),
+                                      ? scheme.error
+                                      : (l == 'T7'
+                                            ? scheme.primary
+                                            : scheme.onSurfaceVariant),
                                 ),
                               ),
                             ),
                           ),
                       ],
                     ),
+                    Divider(height: 1, color: scheme.outlineVariant),
+                    const SizedBox(height: 4),
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: firstCol + days.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 7,
-                            childAspectRatio: .78,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 7,
+                        childAspectRatio:
+                            lunarMode || !store.settings.showLunarInGrid
+                            ? .95
+                            : .8,
+                      ),
                       itemBuilder: (context, i) {
                         if (i < firstCol) return const SizedBox.shrink();
                         final d = days[i - firstCol];
@@ -209,6 +222,8 @@ class _CalendarPageState extends State<CalendarPage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 6),
+                    _Legend(lunarMode: lunarMode),
                   ],
                 ),
               ),
@@ -221,23 +236,35 @@ class _CalendarPageState extends State<CalendarPage> {
                 label: const Text('Về hôm nay'),
               ),
             ),
-            Text(longDate(selected), style: theme.textTheme.titleLarge),
-            Text(
-              'Âm lịch: ${lunarLongLabel(lunarSel)}',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (lunarMode) ...[
+              Text(lunarLongLabel(lunarSel), style: theme.textTheme.titleLarge),
+              Text(
+                weekdayName(selected),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ] else ...[
+              Text(longDate(selected), style: theme.textTheme.titleLarge),
+              Text(
+                'Âm lịch: ${lunarLongLabel(lunarSel)}',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             if (holidays.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '🎉 ${holidays.map((h) => h.name).join(' · ')}',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.tertiary,
+                    color: scheme.tertiary,
                   ),
                 ),
               ),
+            SizedBox(height: look.gap * .75),
+            AlmanacCard(day: selected, initiallyExpanded: lunarMode),
             SizedBox(height: look.gap * .75),
             if (dayTasks.isEmpty)
               const EmptyNote(
@@ -250,11 +277,71 @@ class _CalendarPageState extends State<CalendarPage> {
             OutlinedButton.icon(
               onPressed: () => openTaskEditor(context, initialDate: selected),
               icon: const Icon(Icons.add_rounded),
-              label: Text('Thêm việc ngày ${selected.day}/${selected.month}'),
+              label: Text(
+                lunarMode
+                    ? 'Thêm việc ngày ${lunarSel.day}/${lunarSel.month} âm'
+                    : 'Thêm việc ngày ${selected.day}/${selected.month}',
+              ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  final bool lunarMode;
+  const _Legend({required this.lunarMode});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget item(Widget mark, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark,
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
+      children: [
+        item(
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: scheme.primary, width: 2),
+            ),
+          ),
+          'Hôm nay',
+        ),
+        item(
+          Icon(Icons.brightness_2_rounded, size: 14, color: scheme.error),
+          'Rằm, mùng Một',
+        ),
+        item(
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: scheme.secondary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          'Có việc',
+        ),
+      ],
     );
   }
 }
@@ -280,18 +367,21 @@ class _DayCell extends StatelessWidget {
     final isToday = sameDay(day, DateTime.now());
     final special = l.isFirst || l.isFull;
     final holiday =
-        store.settings.showHolidays && holidaysOn(day, lunar: l).isNotEmpty;
+        store.settings.showHolidays &&
+        holidaysOn(day, lunar: l).any((h) => !lunarMode || h.lunar);
     final tasks = store.on(day);
     final colors = {
       for (final o in tasks) store.category(o.task.categoryId).colorValue,
     }.take(3).toList();
-    final showSmall = lunarMode || store.settings.showLunarInGrid;
 
-    final big = lunarMode ? '${l.day}' : '${day.day}';
-    final small = lunarMode ? '${day.day}/${day.month}' : lunarCellLabel(l);
+    final big = lunarMode ? lunarCellLabel(l) : '${day.day}';
+    final small = !lunarMode && store.settings.showLunarInGrid
+        ? lunarCellLabel(l)
+        : null;
+    final red = day.weekday == 7 || holiday || (lunarMode && special);
     final fg = selected
         ? scheme.onPrimary
-        : (day.weekday == 7 || holiday ? scheme.error : scheme.onSurface);
+        : (red ? scheme.error : scheme.onSurface);
     final smallColor = selected
         ? scheme.onPrimary
         : (special ? scheme.error : scheme.onSurfaceVariant);
@@ -299,8 +389,9 @@ class _DayCell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label:
-          '${longDate(day)}, âm lịch ${l.day} tháng ${l.month}${tasks.isEmpty ? '' : ', ${tasks.length} việc'}',
+      label: lunarMode
+          ? '${lunarLongLabel(l)}${tasks.isEmpty ? '' : ', ${tasks.length} việc'}'
+          : '${longDate(day)}, âm lịch ${l.day} tháng ${l.month}${tasks.isEmpty ? '' : ', ${tasks.length} việc'}',
       child: InkWell(
         borderRadius: BorderRadius.circular(look.radius * .6),
         onTap: onTap,
@@ -309,60 +400,60 @@ class _DayCell extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? scheme.primary
-                : (special && !lunarMode
-                      ? scheme.errorContainer.withValues(alpha: .35)
-                      : null),
+                : (isToday ? scheme.primaryContainer : null),
             borderRadius: BorderRadius.circular(look.radius * .6),
             border: isToday && !selected
-                ? Border.all(color: scheme.primary, width: 2.5)
+                ? Border.all(color: scheme.primary, width: 2)
                 : null,
           ),
-          padding: const EdgeInsets.all(2),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  child: Text(
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
                     big,
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: fg,
-                      fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                      fontSize: 22,
+                      fontWeight: isToday || selected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
                       height: 1.1,
                     ),
                   ),
-                ),
-                if (showSmall)
-                  FittedBox(
-                    child: Text(
+                  if (small != null)
+                    Text(
                       small,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: smallColor,
-                        fontWeight: special ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 13,
+                        fontWeight: special ? FontWeight.w800 : FontWeight.w500,
                       ),
                     ),
-                  ),
-                const SizedBox(height: 3),
-                SizedBox(
-                  height: 7,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final c in colors)
-                        Container(
-                          width: 7,
-                          height: 7,
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(
-                            color: selected ? scheme.onPrimary : c,
-                            shape: BoxShape.circle,
+                  const SizedBox(height: 3),
+                  SizedBox(
+                    height: 7,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final c in colors)
+                          Container(
+                            width: 7,
+                            height: 7,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                            decoration: BoxDecoration(
+                              color: selected ? scheme.onPrimary : c,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

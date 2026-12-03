@@ -112,7 +112,11 @@ class TaskTile extends StatelessWidget {
           Icons.nightlight_round,
           lunarShortLabel(LunarDate.fromSolar(occurrence.day)),
         ),
-      if (t.isRepeating) (Icons.repeat_rounded, repeatShort(t.repeat)),
+      if (t.isRepeating)
+        (
+          Icons.repeat_rounded,
+          (t.isSimpleRepeat ? repeatShort(t.repeat) : t.repeatText),
+        ),
     ];
     final muted = theme.colorScheme.onSurfaceVariant;
 
@@ -178,12 +182,14 @@ class TaskTile extends StatelessWidget {
                                       : muted,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  label,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: overdue
-                                        ? theme.colorScheme.error
-                                        : muted,
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: overdue
+                                          ? theme.colorScheme.error
+                                          : muted,
+                                    ),
                                   ),
                                 ),
                               ],

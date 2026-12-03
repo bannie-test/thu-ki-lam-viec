@@ -5,6 +5,7 @@ import '../core/lunar.dart';
 import '../models/task.dart';
 import '../theme/app_theme.dart';
 import 'ai_sheet.dart';
+import 'paper_calendar.dart';
 import 'widgets.dart';
 
 class TodayPage extends StatelessWidget {
@@ -21,7 +22,7 @@ class TodayPage extends StatelessWidget {
         final now = DateTime.now();
         final today = store.on(now);
         final overdue = store.overdue(now);
-        final upcoming = store.upcoming(now, days: 7);
+        final upcoming = store.upcoming(now, days: 7, once: true);
         final byDay = <DateTime, List<Occurrence>>{};
         for (final o in upcoming) {
           byDay.putIfAbsent(o.day, () => []).add(o);
@@ -100,123 +101,61 @@ class _DayHeader extends StatelessWidget {
     final special = lunar.isFirst
         ? 'Hôm nay mùng Một'
         : (lunar.isFull ? 'Hôm nay ngày Rằm' : null);
-    final onC = scheme.onPrimaryContainer;
+    final a = store.settings.address;
 
-    return Material(
-      color: scheme.primaryContainer,
-      borderRadius: BorderRadius.circular(look.radius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(look.gap + 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                store.settings.address.greet(greeting(now)),
-                style: theme.textTheme.headlineSmall?.copyWith(color: onC),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 92,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 8,
-                      horizontal: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      borderRadius: BorderRadius.circular(look.radius * .7),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          '${now.day}',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: scheme.primary,
-                            height: 1.1,
-                          ),
-                        ),
-                        FittedBox(
-                          child: Text(
-                            'Âm ${lunar.day}/${lunar.month}',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          longDate(now),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: onC,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(Icons.nightlight_round, size: 18, color: onC),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                lunarLongLabel(lunar),
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: onC,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (special != null || holidays.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (special != null)
-                      _Pill(icon: Icons.brightness_2_rounded, text: special),
-                    for (final h in holidays)
-                      _Pill(icon: Icons.celebration_rounded, text: h.name),
-                  ],
-                ),
-              ],
-              if (total > 0) ...[
-                const SizedBox(height: 16),
-                Text(
-                  done == total
-                      ? 'Xong hết việc hôm nay rồi! 🎉'
-                      : 'Đã xong $done / $total việc hôm nay',
-                  style: theme.textTheme.titleMedium?.copyWith(color: onC),
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: total == 0 ? 0 : done / total,
-                    minHeight: 12,
-                    backgroundColor: scheme.surface.withValues(alpha: .7),
-                  ),
-                ),
-              ],
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+          child: Text(
+            a.greet(greeting(now)),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: scheme.primary,
+            ),
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
+          child: Text(
+            total == 0
+                ? 'Hôm nay chưa có việc nào.'
+                : (done == total
+                      ? 'Xong hết việc hôm nay rồi! 🎉'
+                      : 'Hôm nay có $total việc, đã xong $done.'),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          hint: 'Mở lịch',
+          child: GestureDetector(
+            onTap: onTap,
+            child: PaperCalendar(day: now, holidays: holidays),
+          ),
+        ),
+        if (special != null) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _Pill(icon: Icons.brightness_2_rounded, text: special),
+          ),
+        ],
+        if (total > 0) ...[
+          SizedBox(height: look.gap),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: done / total,
+              minHeight: 10,
+              backgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

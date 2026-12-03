@@ -4,6 +4,7 @@ import 'app.dart';
 import 'data/store.dart';
 import 'services/ai_service.dart';
 import 'services/notifications.dart';
+import 'services/sounds.dart';
 import 'services/speech.dart';
 
 Future<void> main() async {
@@ -22,6 +23,7 @@ Future<void> main() async {
       reminders: reminders,
       ai: AiService(),
       voice: PhoneVoice(),
+      sounds: PhoneSoundPreview(),
     ),
   );
 }
