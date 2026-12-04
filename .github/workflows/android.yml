@@ -1,9 +1,9 @@
 name: Build nhac-viec.apk
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, nature-style]
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, nature-style]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: so-viec-thu-nghiem
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload test APK (nature-style)
+        if: github.ref == 'refs/heads/nature-style' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: so-viec-thien-nhien
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
           if-no-files-found: error

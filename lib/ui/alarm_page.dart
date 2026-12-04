@@ -3,6 +3,7 @@ import '../app.dart';
 import '../core/format.dart';
 import '../models/task.dart';
 import '../theme/app_theme.dart';
+import 'nature/decor.dart';
 import 'widgets.dart';
 
 /// Full-screen alarm shown when a reminder rings (or is tapped): what to do,
@@ -41,28 +42,38 @@ class AlarmPage extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: scheme.primaryContainer,
+      backgroundColor: Color.alphaBlend(
+        scheme.primary.withValues(alpha: .08),
+        scheme.surface,
+      ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.all(look.gap * 1.5),
           children: [
-            const SizedBox(height: 12),
-            Center(
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  color: cat.colorValue,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: cat.colorValue.withValues(alpha: .45),
-                      blurRadius: 30,
-                      spreadRadius: 6,
-                    ),
-                  ],
+            SceneCard(
+              painter: SkyScene(
+                phaseOf(now) == DayPhase.night ? DayPhase.night : DayPhase.dawn,
+              ),
+              height: 190,
+              child: Align(
+                alignment: const Alignment(-.6, -.1),
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: cat.colorValue,
+                    borderRadius: leafRadius(120),
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: cat.colorValue.withValues(alpha: .45),
+                        blurRadius: 30,
+                        spreadRadius: 6,
+                      ),
+                    ],
+                  ),
+                  child: Icon(cat.iconData, color: Colors.white, size: 64),
                 ),
-                child: Icon(cat.iconData, color: Colors.white, size: 64),
               ),
             ),
             const SizedBox(height: 24),
@@ -75,7 +86,7 @@ class AlarmPage extends StatelessWidget {
               }(),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge?.copyWith(
-                color: scheme.onPrimaryContainer,
+                color: scheme.primary,
               ),
             ),
             const SizedBox(height: 8),
@@ -83,7 +94,7 @@ class AlarmPage extends StatelessWidget {
               '${task.important ? '⭐ ' : ''}${task.title}',
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
+                color: scheme.onSurface,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -96,7 +107,7 @@ class AlarmPage extends StatelessWidget {
               ].join(' · '),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
+                color: scheme.onSurface,
               ),
             ),
             if (task.note.isNotEmpty) ...[

@@ -4,6 +4,7 @@ import '../core/format.dart';
 import '../core/lunar.dart';
 import '../theme/app_theme.dart';
 import 'almanac_card.dart';
+import 'nature/decor.dart';
 import 'task_editor.dart';
 import 'widgets.dart';
 
@@ -134,41 +135,64 @@ class _CalendarPageState extends State<CalendarPage> {
               }),
             ),
             SizedBox(height: look.gap * .75),
-            Row(
-              children: [
-                IconButton.filledTonal(
-                  tooltip: 'Tháng trước',
-                  iconSize: 30,
-                  onPressed: () => _move(-1),
-                  icon: const Icon(Icons.chevron_left_rounded),
+            SceneCard(
+              painter: SeasonScene(
+                seasonOfMonth(
+                  lunarMode
+                      ? LunarDate.fromSolar(days.first).month
+                      : anchor.month,
                 ),
-                Expanded(
-                  child: Column(
+                dark: theme.brightness == Brightness.dark,
+              ),
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 14),
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        _header(days),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      IconButton.filledTonal(
+                        tooltip: 'Tháng trước',
+                        iconSize: 30,
+                        onPressed: () => _move(-1),
+                        icon: const Icon(Icons.chevron_left_rounded),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              _header(days),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              _subHeader(days),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        _subHeader(days),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      IconButton.filledTonal(
+                        tooltip: 'Tháng sau',
+                        iconSize: 30,
+                        onPressed: () => _move(1),
+                        icon: const Icon(Icons.chevron_right_rounded),
                       ),
                     ],
                   ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Tháng sau',
-                  iconSize: 30,
-                  onPressed: () => _move(1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  _SeasonTag(
+                    seasonOfMonth(
+                      lunarMode
+                          ? LunarDate.fromSolar(days.first).month
+                          : anchor.month,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Card(
@@ -269,6 +293,7 @@ class _CalendarPageState extends State<CalendarPage> {
             if (dayTasks.isEmpty)
               const EmptyNote(
                 icon: Icons.event_available_rounded,
+                art: EmptyArt.lotus,
                 text: 'Ngày này chưa có việc nào.',
               )
             else
@@ -401,7 +426,7 @@ class _DayCell extends StatelessWidget {
             color: selected
                 ? scheme.primary
                 : (isToday ? scheme.primaryContainer : null),
-            borderRadius: BorderRadius.circular(look.radius * .6),
+            borderRadius: leafRadius(look.radius * 1.6),
             border: isToday && !selected
                 ? Border.all(color: scheme.primary, width: 2)
                 : null,
@@ -457,6 +482,43 @@ class _DayCell extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SeasonTag extends StatelessWidget {
+  final Season season;
+  const _SeasonTag(this.season);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final icon = switch (season) {
+      Season.spring => Icons.local_florist_rounded,
+      Season.summer => Icons.water_drop_rounded,
+      Season.autumn => Icons.eco_rounded,
+      Season.winter => Icons.park_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: .8),
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: theme.colorScheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            season.label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

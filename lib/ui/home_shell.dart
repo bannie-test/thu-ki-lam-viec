@@ -4,6 +4,7 @@ import '../core/format.dart';
 import 'address_form.dart';
 import 'alarm_page.dart';
 import 'calendar_page.dart';
+import 'nature/decor.dart';
 import 'categories_page.dart';
 import 'settings_page.dart';
 import 'task_editor.dart';
@@ -143,7 +144,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ],
       ),
       body: SafeArea(
-        child: IndexedStack(index: tab, children: pages),
+        child: NatureBackdrop(
+          child: IndexedStack(index: tab, children: pages),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add',
@@ -169,8 +172,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             label: 'Lịch',
           ),
           NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined, size: 28),
-            selectedIcon: Icon(Icons.grid_view_rounded, size: 28),
+            icon: Icon(Icons.eco_outlined, size: 28),
+            selectedIcon: Icon(Icons.eco_rounded, size: 28),
             label: 'Nhóm việc',
           ),
         ],

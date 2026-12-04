@@ -13,7 +13,8 @@
 - **Lặp lại**: mỗi ngày, tuần, tháng hoặc năm (dương lịch); mỗi tháng âm (Rằm, mùng Một) hoặc mỗi năm âm (ngày giỗ, không tính vào tháng nhuận). **Tùy chỉnh**: cứ N ngày/tuần/tháng/năm/tháng âm/năm âm, chọn các thứ trong tuần (ví dụ thứ 2, 4, 6). Ngày 30 âm rơi vào tháng thiếu thì chuyển sang ngày 29.
 - **Chọn giờ** bằng hai bánh xe giờ/phút gọn trong một tấm kéo lên, có nút giờ nhanh; luôn vừa màn hình kể cả chữ cỡ lớn nhất.
 - **Nhắc như báo thức**: đúng giờ, trước 15 phút, 1 giờ, 1 ngày hoặc **tùy chỉnh** (N phút/giờ/ngày). Chuông kêu lặp lại đến khi tắt, hiện cả khi khóa màn hình, mở màn hình báo thức với ba nút lớn: Đã làm xong, Nhắc lại sau (5/10/15/30 phút), Tắt chuông. Ba tiếng chuông nhẹ nhàng nhưng dễ nghe (Chuông gió, Đàn tranh, Chuông ngân), nghe thử và thử chuông thật trong Cài đặt. Có thể tắt kiểu báo thức để chỉ báo một lần. Lên lịch sẵn tối đa 60 lời nhắc gần nhất trong 45 ngày tới.
-- **Giao diện thay đổi theo cài đặt**: 6 bảng màu (Hoa sen, Trà xanh, Biển xanh, Nắng mai, Cà phê sữa, Hoa cà) hoặc tự chọn màu; chế độ sáng, tối hoặc theo máy; 4 cỡ chữ; chữ đậm; tương phản cao; bo góc hoặc góc vuông; nút to rộng rãi. Mọi thay đổi áp dụng ngay, có ô xem trước.
+- **Phong cách thiên nhiên** (nhánh `nature-style`): tranh vẽ vector, không cần ảnh. Trang Hôm nay có bầu trời đổi theo giờ (bình minh, ban ngày, hoàng hôn, đêm trăng có đom đóm). Lịch có tranh bốn mùa (mai đào, đầm sen, lá vàng và lúa chín, rừng thông). Thẻ việc có lá chìm, nhóm việc có huy hiệu hình lá, nút "đã xong" nở thành hoa, thanh tiến độ như cành non. Danh sách trống có tranh nhỏ (chậu cây, đầm sen, võng giữa hai cây), nền trang có đồi thoai thoải.
+- **Giao diện thay đổi theo cài đặt**: 6 bảng màu lấy từ thiên nhiên (Hoa sen, Trà xanh, Suối mát, Nắng sớm, Đất nung, Oải hương) hoặc tự chọn màu; chế độ sáng, tối hoặc theo máy; 4 cỡ chữ; chữ đậm; tương phản cao; bo góc hoặc góc vuông; nút to rộng rãi. Mọi thay đổi áp dụng ngay, có ô xem trước.
 
 ## Riêng tư
 
@@ -35,6 +36,7 @@ lib/
   ui/         home_shell, today_page, calendar_page, categories_page,
               task_editor, pickers (giờ, lặp, nhắc), ai_sheet, settings_page,
               alarm_page, almanac_card, paper_calendar (tờ lịch), address_form, widgets
+              nature/ art.dart (tranh vẽ: trời, bốn mùa, lá, đồi), decor.dart (khung tranh, nền)
 sounds/       3 tiếng chuông (WAV), tạo bằng tool/make_sounds.py
 test/         features_test (lặp tùy chỉnh, xem ngày, báo thức), logic_test (âm lịch, lặp lại, bộ hiểu câu), services_test (AI, kho, nhắc, giao diện),
               widget_test (luồng sử dụng chính)
@@ -58,6 +60,7 @@ flutter run
 Workflow `.github/workflows/android.yml`:
 
 - **develop**: phân tích, test, build APK debug và tải lên artifact **so-viec-thu-nghiem** (14 ngày). Bản thử có package `vn.bannie.nhac_viec.dev`, cài song song với bản chính, không đụng dữ liệu thật.
+- **nature-style**: như develop, artifact **so-viec-thien-nhien** (cùng package `.dev`, cài đè lên bản thử develop).
 - **main**: như trên, rồi build release có chữ ký cố định, kiểm tra SHA-256 chứng chỉ và tải lên artifact **nhac-viec**. **Cần thiết lập Secrets một lần: [docs/SETUP.md](docs/SETUP.md).**
 
 ## Giới hạn

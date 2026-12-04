@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app.dart';
+import 'nature/decor.dart';
 import '../models/category.dart';
 import '../models/task.dart';
 import '../theme/app_theme.dart';
@@ -88,31 +89,36 @@ class _CategoryCard extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: [
                 category.colorValue.withValues(alpha: .16),
-                category.colorValue.withValues(alpha: .04),
+                category.colorValue.withValues(alpha: .03),
               ],
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(10, 16, 10, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CategoryBadge(category: category, size: 68),
-              const SizedBox(height: 10),
-              Text(
-                category.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
+          child: CustomPaint(
+            painter: LeafWatermark(category.colorValue, alpha: .12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 16, 10, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CategoryBadge(category: category, size: 68),
+                  const SizedBox(height: 10),
+                  Text(
+                    category.name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    pending == 0 ? 'Không có việc' : '$pending việc đang chờ',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                pending == 0 ? 'Không có việc' : '$pending việc đang chờ',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -166,6 +172,7 @@ class CategoryTasksPage extends StatelessWidget {
               if (open.isEmpty)
                 const EmptyNote(
                   icon: Icons.inbox_rounded,
+                  art: EmptyArt.sprout,
                   text: 'Nhóm này chưa có việc nào đang chờ.',
                 ),
               for (final o in open)

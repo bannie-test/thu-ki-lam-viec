@@ -14,26 +14,27 @@ class ThemePreset {
   );
 }
 
-/// Palettes named after familiar Vietnamese things.
+/// Palettes taken from nature: lotus ponds, young leaves, cool streams,
+/// early sunshine, terracotta earth and lavender fields.
 const themePresets = <ThemePreset>[
-  ThemePreset('sen', 'Hoa sen', 'Hồng sen dịu dàng', 0xFFC2185B, 0xFFFFF7F9),
-  ThemePreset('tra', 'Trà xanh', 'Xanh lá mát mắt', 0xFF2E7D32, 0xFFF6FBF4),
+  ThemePreset('sen', 'Hoa sen', 'Hồng sen trong đầm', 0xFFC4637E, 0xFFFDF6F3),
+  ThemePreset('tra', 'Trà xanh', 'Xanh lá non mát mắt', 0xFF5B8C51, 0xFFF7F5EC),
   ThemePreset(
     'bien',
-    'Biển xanh',
-    'Xanh dương trong trẻo',
-    0xFF1565C0,
-    0xFFF5F9FF,
+    'Suối mát',
+    'Xanh nước suối trong',
+    0xFF3F7F96,
+    0xFFF2F7F5,
   ),
-  ThemePreset('nang', 'Nắng mai', 'Cam vàng ấm áp', 0xFFE65100, 0xFFFFF9F2),
+  ThemePreset('nang', 'Nắng sớm', 'Vàng nắng ấm áp', 0xFFC98A2E, 0xFFFCF6EA),
+  ThemePreset('ca-phe', 'Đất nung', 'Nâu đất mộc mạc', 0xFF9A5B3F, 0xFFFAF3EC),
   ThemePreset(
-    'ca-phe',
-    'Cà phê sữa',
-    'Nâu trầm ấm cúng',
-    0xFF6D4C41,
-    0xFFFBF7F4,
+    'hoa-ca',
+    'Oải hương',
+    'Tím cánh đồng hoa',
+    0xFF7D6AA8,
+    0xFFF8F5FA,
   ),
-  ThemePreset('hoa-ca', 'Hoa cà', 'Tím nhẹ nhàng', 0xFF6A1B9A, 0xFFFAF6FD),
 ];
 
 /// Free colour choices for the "Tự chọn màu" option.
@@ -105,7 +106,7 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     seedColor: seed,
     brightness: brightness,
     contrastLevel: s.highContrast ? 1.0 : 0.0,
-    dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
   final preset = presetById(s.preset);
   if (!dark && preset != null && !s.highContrast) {
@@ -122,7 +123,7 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
   }
 
   final look = Look(
-    radius: s.roundCorners ? 22 : 8,
+    radius: s.roundCorners ? 26 : 8,
     gap: s.comfortable ? 16 : 10,
     touch: s.comfortable ? 60 : 50,
   );
@@ -194,12 +195,20 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
       ),
     ),
     cardTheme: CardThemeData(
-      elevation: 0,
-      color: dark ? scheme.surfaceContainerHigh : Colors.white,
+      elevation: s.highContrast ? 0 : 1.5,
+      shadowColor: scheme.primary.withValues(alpha: .18),
+      color: dark
+          ? scheme.surfaceContainerHigh
+          : Color.alphaBlend(
+              scheme.primary.withValues(alpha: .025),
+              const Color(0xFFFFFEFA),
+            ),
       surfaceTintColor: Colors.transparent,
       shape: shape.copyWith(
         side: BorderSide(
-          color: s.highContrast ? scheme.onSurface : scheme.outlineVariant,
+          color: s.highContrast
+              ? scheme.onSurface
+              : scheme.primary.withValues(alpha: .12),
           width: s.highContrast ? 2 : 1,
         ),
       ),
@@ -234,8 +243,17 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: s.comfortable ? 80 : 68,
-      backgroundColor: dark ? scheme.surfaceContainer : Colors.white,
-      indicatorColor: scheme.primaryContainer,
+      backgroundColor: dark
+          ? scheme.surfaceContainer
+          : Color.alphaBlend(
+              scheme.primary.withValues(alpha: .06),
+              scheme.surface,
+            ),
+      elevation: 0,
+      indicatorColor: scheme.primary.withValues(alpha: .18),
+      indicatorShape: RoundedRectangleBorder(
+        borderRadius: leafRadius(s.roundCorners ? 40 : 12),
+      ),
       labelTextStyle: WidgetStatePropertyAll(
         textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
@@ -278,3 +296,11 @@ ThemeData buildTheme(AppSettings s, Brightness brightness) {
     ),
   );
 }
+
+/// Leaf-like corners: two opposite corners round, the other two tighter.
+BorderRadius leafRadius(double size) => BorderRadius.only(
+  topLeft: Radius.circular(size * .5),
+  bottomRight: Radius.circular(size * .5),
+  topRight: Radius.circular(size * .16),
+  bottomLeft: Radius.circular(size * .16),
+);

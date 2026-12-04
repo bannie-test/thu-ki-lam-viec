@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'nature/decor.dart';
 import '../core/address.dart';
 import '../core/format.dart';
 
@@ -39,12 +40,9 @@ class _AddressDialogState extends State<_AddressDialog> {
     final theme = Theme.of(context);
     final a = value;
     return AlertDialog(
-      icon: Icon(
-        widget.firstRun
-            ? Icons.waving_hand_rounded
-            : Icons.record_voice_over_rounded,
-        size: 40,
-      ),
+      icon: widget.firstRun
+          ? const EmptyArtwork(EmptyArt.sprout, size: 96)
+          : const Icon(Icons.record_voice_over_rounded, size: 40),
       title: Text(widget.firstRun ? 'Chào mừng đến Sổ việc' : 'Xưng hô'),
       content: SingleChildScrollView(
         child: Column(

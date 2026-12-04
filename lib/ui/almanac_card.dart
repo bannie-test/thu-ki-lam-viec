@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../core/almanac.dart';
 import '../theme/app_theme.dart';
+import 'nature/decor.dart';
 
 Color ratingColor(Rating r, ColorScheme scheme) => switch (r) {
   Rating.good => const Color(0xFF2E7D32),
@@ -150,13 +151,10 @@ class AlmanacCard extends StatelessWidget {
         tilePadding: EdgeInsets.symmetric(horizontal: look.gap, vertical: 4),
         childrenPadding: EdgeInsets.fromLTRB(look.gap, 0, look.gap, look.gap),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        leading: CircleAvatar(
-          radius: 22,
-          backgroundColor: verdict.withValues(alpha: .15),
-          child: Icon(
-            a.hoangDao ? Icons.wb_sunny_rounded : Icons.cloud_rounded,
-            color: verdict,
-          ),
+        leading: LeafIcon(
+          a.hoangDao ? Icons.wb_sunny_rounded : Icons.cloud_rounded,
+          color: verdict,
+          size: 44,
         ),
         title: Text('Xem ngày tốt xấu', style: theme.textTheme.titleMedium),
         subtitle: Text(

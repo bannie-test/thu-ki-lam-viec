@@ -174,8 +174,7 @@ void main() {
           .first,
     );
     expect(find.text('Xem ngày tốt xấu'), findsOneWidget);
-    await tester.tap(find.byTooltip('Tháng sau'));
-    await tester.pumpAndSettle();
+    await tapIn(tester, find.byTooltip('Tháng sau'));
 
     await tester.tap(find.text('Nhóm việc').last);
     await tester.pumpAndSettle();
@@ -224,11 +223,14 @@ void main() {
     await tapIn(tester, find.text('Tùy chỉnh…').first);
     await tester.tap(find.text('tuần'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Thêm'));
-    await tester.pumpAndSettle();
+    await tapIn(tester, find.byTooltip('Thêm'));
+    // Today's weekday starts selected, so only tap the ones still off.
     for (final d in ['T2', 'T4', 'T6']) {
-      await tester.tap(find.text(d));
-      await tester.pumpAndSettle();
+      final chip = find.ancestor(
+        of: find.text(d),
+        matching: find.byType(FilterChip),
+      );
+      if (!tester.widget<FilterChip>(chip).selected) await tapIn(tester, chip);
     }
     await tester.tap(find.text('Chọn'));
     await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import '../core/lunar.dart';
 import '../models/task.dart';
 import '../theme/app_theme.dart';
 import 'ai_sheet.dart';
+import 'nature/decor.dart';
 import 'paper_calendar.dart';
 import 'widgets.dart';
 
@@ -50,6 +51,7 @@ class TodayPage extends StatelessWidget {
             if (today.isEmpty)
               const EmptyNote(
                 icon: Icons.spa_rounded,
+                art: EmptyArt.hammock,
                 text:
                     'Hôm nay chưa có việc nào. Nghỉ ngơi thôi, hoặc nhờ trợ lý ghi thêm việc nhé!',
               )
@@ -91,8 +93,6 @@ class _DayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = Services.of(context).store;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final look = Look.of(context);
     final lunar = LunarDate.fromSolar(now);
     final holidays = store.settings.showHolidays
@@ -106,29 +106,16 @@ class _DayHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-          child: Text(
-            a.greet(greeting(now)),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: scheme.primary,
-            ),
-          ),
+        _SkyBanner(
+          now: now,
+          greeting: a.greet(greeting(now)),
+          summary: total == 0
+              ? 'Hôm nay chưa có việc nào.'
+              : (done == total
+                    ? 'Xong hết việc hôm nay rồi! 🎉'
+                    : 'Hôm nay có $total việc, đã xong $done.'),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
-          child: Text(
-            total == 0
-                ? 'Hôm nay chưa có việc nào.'
-                : (done == total
-                      ? 'Xong hết việc hôm nay rồi! 🎉'
-                      : 'Hôm nay có $total việc, đã xong $done.'),
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        SizedBox(height: look.gap),
         Semantics(
           button: true,
           hint: 'Mở lịch',
@@ -146,16 +133,100 @@ class _DayHeader extends StatelessWidget {
         ],
         if (total > 0) ...[
           SizedBox(height: look.gap),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: done / total,
-              minHeight: 10,
-              backgroundColor: scheme.surfaceContainerHighest,
-            ),
-          ),
+          _GrowthBar(value: done / total),
         ],
       ],
+    );
+  }
+}
+
+/// Greeting over a little countryside whose sky follows the clock.
+class _SkyBanner extends StatelessWidget {
+  final DateTime now;
+  final String greeting, summary;
+  const _SkyBanner({
+    required this.now,
+    required this.greeting,
+    required this.summary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final phase = phaseOf(now);
+    final ink = SkyScene.inkOn(phase);
+    final glow = phase == DayPhase.night
+        ? Colors.black.withValues(alpha: .35)
+        : Colors.white.withValues(alpha: .7);
+    return SceneCard(
+      painter: SkyScene(phase),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 56),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 78),
+        child: FractionallySizedBox(
+          widthFactor: .7,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                  shadows: [Shadow(color: glow, blurRadius: 8)],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                summary,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                  shadows: [Shadow(color: glow, blurRadius: 8)],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Progress drawn as a vine that grows a leaf for every step.
+class _GrowthBar extends StatelessWidget {
+  final double value;
+  const _GrowthBar({required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Đã xong ${(value * 100).round()} phần trăm',
+      child: Row(
+        children: [
+          const Sprig(color: Nature.moss, size: 26),
+          const SizedBox(width: 6),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 12,
+                color: Nature.leaf,
+                backgroundColor: scheme.primary.withValues(alpha: .1),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(
+            value >= 1 ? Icons.local_florist_rounded : Icons.eco_rounded,
+            color: value >= 1 ? Nature.petal : Nature.moss,
+            size: 26,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -204,51 +275,54 @@ class _AssistantCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openAiSheet(context),
-        child: Padding(
-          padding: EdgeInsets.all(look.gap),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  shape: BoxShape.circle,
+        child: CustomPaint(
+          painter: LeafWatermark(scheme.secondary, alpha: .08),
+          child: Padding(
+            padding: EdgeInsets.all(look.gap),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: leafRadius(56),
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    color: scheme.onSecondaryContainer,
+                    size: 30,
+                  ),
                 ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: scheme.onSecondaryContainer,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Nhờ trợ lý ghi việc',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    Text(
-                      'Nói hoặc gõ, ví dụ: "Mai 7 giờ sáng uống thuốc"',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Nhờ trợ lý ghi việc',
+                        style: theme.textTheme.titleMedium,
                       ),
-                    ),
-                  ],
+                      Text(
+                        'Nói hoặc gõ, ví dụ: "Mai 7 giờ sáng uống thuốc"',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              IconButton.filled(
-                tooltip: 'Nói để thêm việc',
-                iconSize: 30,
-                style: IconButton.styleFrom(
-                  minimumSize: Size(look.touch, look.touch),
+                IconButton.filled(
+                  tooltip: 'Nói để thêm việc',
+                  iconSize: 30,
+                  style: IconButton.styleFrom(
+                    minimumSize: Size(look.touch, look.touch),
+                  ),
+                  onPressed: () => openAiSheet(context, listen: true),
+                  icon: const Icon(Icons.mic_rounded),
                 ),
-                onPressed: () => openAiSheet(context, listen: true),
-                icon: const Icon(Icons.mic_rounded),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
