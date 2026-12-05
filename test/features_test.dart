@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nhac_viec/core/almanac.dart';
 import 'package:nhac_viec/core/format.dart';
@@ -217,15 +218,28 @@ void main() {
       return AppStore(await SharedPreferences.getInstance());
     }
 
-    test('Ba tiếng chuông, mỗi kiểu một kênh riêng', () {
+    test('Tiếng chuông có sẵn và chuông của máy, mỗi kiểu một kênh', () {
       expect(alarmSounds.map((s) => s.id), [
         'chuong_gio',
         'dan_tranh',
         'chuong_ngan',
+        'may_bao_thuc',
+        'may_nhac_chuong',
+        'may_thong_bao',
       ]);
       expect(alarmSoundById('khong-co').id, 'chuong_gio');
+      // New installs ring with the phone's own alarm sound.
       final s = AppSettings();
-      expect(PhoneReminders.channelId(s), 'bao_thuc_chuong_gio');
+      expect(s.alarmSound, 'may_bao_thuc');
+      expect(PhoneReminders.channelId(s), 'bao_thuc_may_bao_thuc');
+      final phone = PhoneReminders.details(s).android!.sound;
+      expect(phone, isA<UriAndroidNotificationSound>());
+      expect(phone!.sound, 'content://settings/system/alarm_alert');
+      s.alarmSound = 'chuong_gio';
+      expect(
+        PhoneReminders.details(s).android!.sound,
+        isA<RawResourceAndroidNotificationSound>(),
+      );
       s
         ..alarmStyle = false
         ..alarmSound = 'dan_tranh';

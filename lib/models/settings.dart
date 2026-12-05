@@ -65,7 +65,7 @@ class AppSettings {
     this.weekStartsMonday = true,
     this.notifications = true,
     this.defaultRemind = 0,
-    this.alarmSound = 'chuong_gio',
+    this.alarmSound = 'may_bao_thuc',
     this.alarmStyle = true,
     this.snoozeMinutes = 10,
     this.birthYear = 0,

@@ -760,6 +760,54 @@ class _SoundPicker extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final current = store.settings.alarmSound;
+
+    /// Phone sounds can't be previewed in the app: ring them for real.
+    Future<void> listen(AlarmSound sound) async {
+      if (!sound.fromPhone) return services.sounds.play(sound);
+      final messenger = ScaffoldMessenger.of(context);
+      await services.sounds.stop();
+      await store.updateSettings((x) => x.alarmSound = sound.id);
+      await services.reminders.test(store);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đang kêu thử bằng chuông của máy. Chạm vào thông báo để tắt.',
+          ),
+        ),
+      );
+    }
+
+    Widget tile(AlarmSound sound) => ListTile(
+      selected: current == sound.id,
+      selectedTileColor: scheme.primaryContainer.withValues(alpha: .5),
+      leading: Icon(
+        current == sound.id
+            ? Icons.radio_button_checked_rounded
+            : Icons.radio_button_off_rounded,
+        size: 28,
+      ),
+      title: Text(sound.name),
+      subtitle: Text(sound.description),
+      trailing: IconButton.filledTonal(
+        tooltip: 'Nghe thử ${sound.name}',
+        onPressed: () => listen(sound),
+        icon: const Icon(Icons.play_arrow_rounded),
+      ),
+      onTap: () async {
+        await store.updateSettings((x) => x.alarmSound = sound.id);
+        if (!sound.fromPhone) await services.sounds.play(sound);
+      },
+    );
+
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -767,28 +815,10 @@ class _SoundPicker extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text('Tiếng chuông', style: theme.textTheme.titleMedium),
         ),
-        for (final sound in alarmSounds)
-          ListTile(
-            selected: current == sound.id,
-            selectedTileColor: scheme.primaryContainer.withValues(alpha: .5),
-            leading: Icon(
-              current == sound.id
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              size: 28,
-            ),
-            title: Text(sound.name),
-            subtitle: Text(sound.description),
-            trailing: IconButton.filledTonal(
-              tooltip: 'Nghe thử ${sound.name}',
-              onPressed: () => services.sounds.play(sound),
-              icon: const Icon(Icons.play_arrow_rounded),
-            ),
-            onTap: () {
-              store.updateSettings((x) => x.alarmSound = sound.id);
-              services.sounds.play(sound);
-            },
-          ),
+        label('Âm thanh có sẵn trên điện thoại'),
+        for (final sound in alarmSounds.where((s) => s.fromPhone)) tile(sound),
+        label('Âm thanh nhẹ nhàng của Sổ việc'),
+        for (final sound in alarmSounds.where((s) => !s.fromPhone)) tile(sound),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: OutlinedButton.icon(

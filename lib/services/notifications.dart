@@ -191,7 +191,9 @@ class PhoneReminders implements Reminders {
         channelDescription: 'Nhắc các việc đã ghi trong Sổ việc',
         importance: Importance.max,
         priority: Priority.max,
-        sound: RawResourceAndroidNotificationSound(sound.id),
+        sound: sound.fromPhone
+            ? UriAndroidNotificationSound(sound.uri!)
+            : RawResourceAndroidNotificationSound(sound.id),
         playSound: true,
         enableVibration: true,
         vibrationPattern: Int64List.fromList([0, 600, 400, 600, 400, 600]),

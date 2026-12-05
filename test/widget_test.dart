@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -215,9 +216,16 @@ void main() {
     await tester.tap(find.text('15:00'));
     await tester.pumpAndSettle();
     expect(find.text('15:00 chiều'), findsOneWidget);
+    // Minutes go one by one: 15:00 → 15:07.
+    await tester.drag(
+      find.byType(CupertinoPicker).last,
+      const Offset(0, -48.0 * 7),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('15:07 chiều'), findsOneWidget);
     await tester.tap(find.text('Chọn'));
     await tester.pumpAndSettle();
-    expect(find.text('Giờ khác: 15:00'), findsOneWidget);
+    expect(find.text('Giờ khác: 15:07'), findsOneWidget);
 
     // Repeat: Mon/Wed/Fri every 2 weeks.
     await tapIn(tester, find.text('Tùy chỉnh…').first);
@@ -251,7 +259,7 @@ void main() {
     final t = store.tasks.single;
     expect(
       (t.time, t.repeat, t.interval, t.remindBefore),
-      (900, Repeat.weekly, 2, 120),
+      (907, Repeat.weekly, 2, 120),
     );
     expect(t.weekdays, containsAll([1, 3, 5]));
   });
@@ -268,10 +276,15 @@ void main() {
     await tapIn(tester, find.byTooltip('Nghe thử Chuông ngân'));
     expect(sounds.playing?.id, 'chuong_ngan');
     expect(store.settings.alarmSound, 'dan_tranh');
+    // Phone sounds ring as a real notification instead of in the app.
+    await tapIn(tester, find.byTooltip('Nghe thử Chuông báo thức của máy'));
+    expect(store.settings.alarmSound, 'may_bao_thuc');
+    expect(reminders.tests, 1);
+    expect(sounds.playing?.id, isNot('may_bao_thuc'));
     await tapIn(tester, find.text('15 phút'));
     expect(store.settings.snoozeMinutes, 15);
     await tapIn(tester, find.text('Thử chuông trên điện thoại'));
-    expect(reminders.tests, 1);
+    expect(reminders.tests, 2);
     await tapIn(tester, find.text('Kêu như báo thức'));
     expect(store.settings.alarmStyle, isFalse);
     await tester.tap(find.byType(BackButton));

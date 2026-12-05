@@ -97,10 +97,9 @@ class _TimeSheet extends StatefulWidget {
 
 class _TimeSheetState extends State<_TimeSheet> {
   late int hour = widget.initial ~/ 60;
-  late final List<int> minutes = {
-    for (var m = 0; m < 60; m += 5) m,
-    widget.initial % 60,
-  }.toList()..sort();
+
+  /// Every minute, so any time can be picked (07:03, 21:47…).
+  static final List<int> minutes = [for (var m = 0; m < 60; m++) m];
   late int minute = widget.initial % 60;
   late final hours = FixedExtentScrollController(initialItem: hour);
   late final mins = FixedExtentScrollController(
