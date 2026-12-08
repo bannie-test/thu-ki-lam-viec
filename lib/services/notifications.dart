@@ -87,8 +87,22 @@ class PhoneReminders implements Reminders {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  Future<void>? _ready;
+
+  /// Starts the notification plugin once. The app does not wait for this
+  /// before drawing its first screen; a slow or stuck plugin start on some
+  /// phones must never leave the window black.
   @override
-  Future<void> init() async {
+  Future<void> init() =>
+      _ready ??= _init().timeout(const Duration(seconds: 10));
+
+  /// Waits (at most once) for [init]; errors are ignored so reminders can
+  /// still be attempted.
+  Future<void> _whenReady() => init().catchError((Object e) {
+    debugPrint('Không khởi tạo được thông báo: $e');
+  });
+
+  Future<void> _init() async {
     tzdata.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Ho_Chi_Minh'));
     await _plugin.initialize(
@@ -116,6 +130,7 @@ class PhoneReminders implements Reminders {
 
   @override
   Future<void> requestPermissions() async {
+    await _whenReady();
     await _android?.requestNotificationsPermission();
     await _android?.requestExactAlarmsPermission();
     await _android?.requestFullScreenIntentPermission();
@@ -124,7 +139,10 @@ class PhoneReminders implements Reminders {
   /// Serialised so quick successive edits cannot interleave.
   @override
   Future<void> rebuild(AppStore store) {
-    _queue = _queue.then((_) => _rebuild(store)).catchError((Object _) {});
+    _queue = _queue
+        .then((_) => _whenReady())
+        .then((_) => _rebuild(store))
+        .catchError((Object _) {});
     return _queue;
   }
 
@@ -258,6 +276,7 @@ class PhoneReminders implements Reminders {
 
   @override
   Future<void> test(AppStore store) async {
+    await _whenReady();
     final a = store.settings.address;
     await _plugin.show(
       testId,
@@ -269,6 +288,8 @@ class PhoneReminders implements Reminders {
 
   @override
   Future<void> dismiss(int? id) async {
-    if (id != null) await _plugin.cancel(id);
+    if (id == null) return;
+    await _whenReady();
+    await _plugin.cancel(id);
   }
 }

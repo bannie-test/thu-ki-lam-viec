@@ -11,11 +11,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final store = AppStore(await SharedPreferences.getInstance());
   final reminders = PhoneReminders();
-  try {
-    await reminders.init();
-  } catch (e) {
+  // Draw the app right away; notifications finish starting in the background
+  // (reminders wait for it themselves).
+  reminders.init().catchError((Object e) {
     debugPrint('Không khởi tạo được thông báo: $e');
-  }
+  });
   store.onSaved = () => reminders.rebuild(store);
   runApp(
     SoViecApp(

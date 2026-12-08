@@ -60,6 +60,9 @@ Path('android/app/src/main/AndroidManifest.xml').write_text('''<manifest xmlns:a
     <application android:label="Sổ việc" android:name="${applicationName}" android:icon="@mipmap/ic_launcher" android:allowBackup="false">
         <activity android:name=".MainActivity" android:showWhenLocked="true" android:turnScreenOn="true" android:exported="true" android:launchMode="singleTop" android:taskAffinity="" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
             <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+            <!-- Draw with OpenGL ES, not Vulkan: on some phones (seen on Xiaomi) the
+                 Vulkan path can come back to a black window after the app is killed. -->
+            <meta-data android:name="io.flutter.embedding.android.ImpellerBackend" android:value="opengles"/>
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
